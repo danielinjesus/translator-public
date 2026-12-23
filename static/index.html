@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Translator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232563eb'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif'>文A</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Live Translator</h1>
+    <span id="engineBadge" class="badge" hidden></span>
+    <span id="aiBadge" class="badge" hidden></span>
+    <span id="dubBadge" class="badge" hidden></span>
+    <span id="usersBadge" class="badge users" hidden aria-live="polite"></span>
+    <span class="topbar-spacer"></span>
+    <!-- what to translate on the video page: a YouTube link (default) or a shared tab / screen -->
+    <div id="sourceToggle" class="source-toggle video-only" role="group" aria-label="Source">
+      <button type="button" data-source="youtube" class="active" aria-pressed="true"><svg class="yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></button>
+      <button id="captureBtn" type="button" data-source="screen" aria-pressed="false" data-i18n-title="capture_hint"><span data-i18n="tab_screen">🖥 Tab or Screen</span></button>
+    </div>
+    <div class="lang-toggle" role="group" aria-label="UI language">
+      <button type="button" data-ui-lang="en">EN</button>
+      <button type="button" data-ui-lang="ko">KO</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Settings on top (the video link first), the video and its subtitles below. -->
+    <section class="panel controls" aria-label="Settings">
+      <!-- 1. Source: a YouTube link (the video page, /4). A pasted link or a sample starts at once. -->
+      <div class="group video-only">
+        <div class="row source-row">
+          <input id="url" type="url" placeholder="YouTube link (live or VOD)" data-i18n-placeholder="yt_placeholder"
+                 aria-label="YouTube link" autocomplete="off">
+          <button id="analyzeBtn" type="button" class="primary" data-i18n="start">▶ Start</button>
+          <button id="stopBtn" type="button" class="secondary stop" disabled data-i18n="stop">■ Stop</button>
+        </div>
+        <div id="sampleChoices" class="sample-choices"></div>
+        <div id="mediaRow" class="row small" hidden>
+          <label for="mediaSelect" data-i18n="local_file">or local file</label>
+          <select id="mediaSelect"><option value="">—</option></select>
+        </div>
+      </div>
+
+      <!-- 1b. On a phone: the speech around you, the camera, a photo (the phone page, /5) -->
+      <div class="group alt-sources phone-only">
+        <div class="capture-row phone-row">
+          <button id="micBtn" type="button" class="secondary" data-i18n="mic">🎤 Translate what I hear</button>
+          <button id="cameraBtn" type="button" class="secondary" data-i18n="camera">📹 Camera + mic</button>
+          <button id="photoBtn" type="button" class="secondary" data-i18n="photo">📷 Describe a photo</button>
+          <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+          <span class="hint" data-i18n="phone_hint">Earphones keep the dubbing out of the mic.</span>
+        </div>
+      </div>
+      <div id="sourceInfo" class="source-info" hidden>
+        <span id="kindBadge" class="badge"></span>
+        <span id="sourceTitle" class="source-title"></span>
+      </div>
+
+      <!-- 2. Languages and voice: tap to choose; all of them change mid-run too -->
+      <div class="settings-grid">
+        <fieldset class="group">
+          <legend class="group-title"><span data-i18n="subtitles">Languages for Subtitles</span> <span id="subsHint" class="hint">(up to 3)</span></legend>
+          <div class="fold collapsed"><div id="subtitleChoices" class="choices chips"></div><button type="button" class="fold-btn" aria-expanded="false" data-i18n-title="more" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend class="group-title"><span data-i18n="dubbing">Language for Dubbing</span> <span class="hint" data-i18n="one">(one)</span></legend>
+          <div class="fold collapsed"><div id="dubbingChoices" class="choices chips"></div><button type="button" class="fold-btn" aria-expanded="false" data-i18n-title="more" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        </fieldset>
+
+        <div class="group">
+          <fieldset class="group">
+            <legend class="group-title" data-i18n-title="voice_hint"><span data-i18n="voice">Voice</span></legend>
+            <div class="fold collapsed"><div id="voiceChoices" class="choices chips"></div><button type="button" class="fold-btn" aria-expanded="false" data-i18n-title="more" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          </fieldset>
+          <div class="setting-row">
+            <label for="sourceLocale" data-i18n="spoken" data-i18n-title="spoken_hint">Spoken language</label>
+            <select id="sourceLocale" data-i18n-title="spoken_hint"><option value="auto" data-i18n="auto_detect">Auto-detect</option></select>
+          </div>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite" data-i18n="ready">Ready.</p>
+    </section>
+
+    <section class="stage" aria-label="Video and subtitles">
+      <!-- While it plays: sound and subtitles, right above the video -->
+      <div class="player-bar">
+        <div class="bar-group">
+          <label class="check switch"><input id="dubToggle" type="checkbox" role="switch" checked> <span data-i18n="dub_toggle">🔊 Dubbing</span></label>
+          <input id="dubVolume" type="range" min="0" max="150" value="100" data-i18n-title="dub_audio">
+          <span id="dubVolumeValue" class="hint"></span>
+        </div>
+        <div class="bar-group video-only">
+          <label for="origVolume" data-i18n="orig_short">Original audio</label>
+          <input id="origVolume" type="range" min="0" max="100" value="100" data-i18n-title="orig_audio">
+          <span id="origVolumeValue" class="hint"></span>
+        </div>
+        <div class="bar-group">
+          <label class="check switch"><input id="overlayToggle" type="checkbox" role="switch" checked> <span data-i18n="overlay">Subtitles on video</span></label>
+          <span class="stepper" role="group" aria-labelledby="linesLabel">
+            <span id="linesLabel" data-i18n="lines">Lines</span>
+            <button id="linesLess" type="button" class="secondary icon" data-i18n-title="lines_less">−</button>
+            <b id="linesValue" aria-live="polite">2</b>
+            <button id="linesMore" type="button" class="secondary icon" data-i18n-title="lines_more">+</button>
+          </span>
+          <span class="icon-buttons">
+            <button id="overlaySmaller" type="button" class="secondary icon" data-i18n-title="overlay_smaller">A−</button>
+            <button id="overlayBigger" type="button" class="secondary icon" data-i18n-title="overlay_bigger">A+</button>
+            <button id="overlayUp" type="button" class="secondary icon" data-i18n-title="overlay_up">↑</button>
+            <button id="overlayDown" type="button" class="secondary icon" data-i18n-title="overlay_down">↓</button>
+            <button id="overlayReset" type="button" class="secondary icon" data-i18n-title="overlay_reset">↺</button>
+          </span>
+        </div>
+      </div>
+      <div class="video-wrap">
+        <div id="player" class="player-slot"><p class="placeholder" data-i18n="placeholder">Paste a link and press Analyze.</p></div>
+        <div id="switching" class="switching" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span><b id="switchingText"></b> <small id="switchingWait"></small></span>
+        </div>
+        <div id="endedNote" class="ended-note" role="alert" hidden><b id="endedText"></b><span data-i18n="ended_hint">Translation stopped. Press ▶ Start to translate again.</span></div>
+        <div id="overlay" class="overlay" hidden data-i18n-title="overlay_hint"><div id="overlayText"></div><span class="overlay-grip" aria-hidden="true"></span></div>
+      </div>
+      <div class="meters">
+        <button id="fullscreenBtn" type="button" class="secondary" data-i18n="fullscreen">⛶ Full screen with subtitles</button>
+        <span id="dubMeter" class="meter" hidden></span>
+      </div>
+      <details id="briefing" class="briefing" hidden>
+        <summary><span data-i18n="briefing_agent">Briefing agent:</span> <span id="briefingTopic"></span></summary>
+        <div id="briefingGlossary" class="glossary"></div>
+      </details>
+      <div id="lanes" class="lanes"></div>
+    </section>
+  </main>
+
+  <!-- "Working on it": a non-modal popover next to what was pressed (app.js), the page stays usable -->
+  <div id="workCard" class="work-card" role="status" aria-live="polite" hidden>
+    <div class="work-head">
+      <span id="workSpinner" class="spinner" aria-hidden="true"></span>
+      <b id="workTitle"></b>
+      <button id="workClose" type="button" class="work-close" data-i18n-title="work_hide" aria-label="Hide">×</button>
+    </div>
+    <ol id="workSteps" class="work-steps" hidden></ol>
+    <p id="workFoot" class="work-foot"></p>
+  </div>
+
+  <dialog id="timeUp" class="time-up" aria-labelledby="timeUpTitle">
+    <h2 id="timeUpTitle">30 minutes are up</h2>
+    <p id="timeUpBody"></p>
+    <div class="row actions">
+      <button id="timeUpRefresh" type="button" class="primary" data-i18n="time_up_refresh">Refresh</button>
+      <button id="timeUpClose" type="button" class="secondary" data-i18n="time_up_close">Close</button>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

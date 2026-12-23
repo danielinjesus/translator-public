@@ -1,0 +1,22 @@
+# Web server
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-dotenv>=1.0
+pydantic>=2.7
+httpx>=0.27
+
+# Media ingest (keep yt-dlp current: YouTube changes often -> `pip install -U yt-dlp`)
+yt-dlp>=2025.1.1
+
+# Azure Speech in Foundry Tools (>=1.41 for semantic segmentation) + Entra ID auth
+azure-cognitiveservices-speech>=1.41
+azure-identity>=1.17
+
+# Microsoft Agent Framework with Foundry connectors
+agent-framework-foundry>=1.14
+
+# Voice analysis (pitch / gender) for dubbing voice matching
+numpy>=1.26
+
+# Optional: tracing to Application Insights (set APPLICATIONINSIGHTS_CONNECTION_STRING)
+# azure-monitor-opentelemetry>=1.6
